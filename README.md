@@ -35,6 +35,9 @@ powershell -ExecutionPolicy Bypass -File scripts\laya-up.ps1 -RunId 51294744235
 # stop early and restore DeskDive decide role to local
 powershell -ExecutionPolicy Bypass -File scripts\laya-down.ps1
 
+# health summary: run/issue state, expiry, direct smoke call, DeskDive routing
+powershell -ExecutionPolicy Bypass -File scripts\laya-status.ps1
+
 # replay DeskDive's exact SystemOne decider payloads and check response schema
 python scripts\verify-wire.py
 ```
