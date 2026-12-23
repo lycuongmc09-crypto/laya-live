@@ -41,7 +41,25 @@ def payloads(model):
         }),
     ]
 
+def self_test():
+    cases = dict(payloads("multilingual"))
+    assert set(cases) == {"addressability", "risk_escalation", "rerank_choice", "rerank_score"}
+    for body in cases.values():
+        assert body["model"] == "multilingual" and isinstance(body["state"], dict) and isinstance(body["questions"], dict)
+    command = cases["addressability"]["questions"]["command"]
+    assert command["type"] == "noul" and command["instructions"]
+    review = cases["risk_escalation"]["questions"]["review"]
+    assert review["type"] == "noul" and review["instructions"]
+    choice = cases["rerank_choice"]["questions"]["candidate"]
+    assert choice["type"] == "choice" and list(choice["criteria"]) == ["candidate_0", "candidate_1", "candidate_2"]
+    score = cases["rerank_score"]["questions"]["candidate"]
+    assert score["type"] == "score" and score["criteria"] == ["Not a match", "Unique match"]
+    print("SELF_TEST_OK 4 payloads (addressability, risk_escalation, rerank choice/score)")
+    return 0
+
 def main():
+    if "--self-test" in sys.argv:
+        return self_test()
     if not SESSION.exists():
         print("Missing .runtime/session.json; run scripts\\laya-up.ps1 first.")
         return 2

@@ -52,5 +52,7 @@ jobs:
             }
           }
           if ($failed) { exit 1 }
-      - name: Check verify-wire.py syntax
-        run: python -m py_compile scripts/verify-wire.py
+      - name: Check verify-wire.py syntax and fixtures
+        run: |
+          python -m py_compile scripts/verify-wire.py
+          python scripts/verify-wire.py --self-test

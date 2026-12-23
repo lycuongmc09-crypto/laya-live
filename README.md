@@ -39,6 +39,7 @@ powershell -ExecutionPolicy Bypass -File scripts\laya-down.ps1
 powershell -ExecutionPolicy Bypass -File scripts\laya-status.ps1
 
 # replay DeskDive's exact SystemOne decider payloads and check response schema
+# (add --self-test for the offline fixture check that CI runs)
 python scripts\verify-wire.py
 ```
 
