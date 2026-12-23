@@ -33,7 +33,7 @@ jobs:
           for p in sorted(pathlib.Path(".github/workflows").glob("*.yml")):
               yaml.safe_load(p.read_text())
               print("yaml ok:", p)
-          for required in ["requirements.txt", "scripts/laya-up.ps1", "scripts/laya-down.ps1"]:
+          for required in ["requirements.txt", "scripts/laya-up.ps1", "scripts/laya-down.ps1", "scripts/verify-wire.py"]:
               assert pathlib.Path(required).is_file(), required
           print("files ok")
           PY
@@ -52,3 +52,5 @@ jobs:
             }
           }
           if ($failed) { exit 1 }
+      - name: Check verify-wire.py syntax
+        run: python -m py_compile scripts/verify-wire.py
