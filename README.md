@@ -1,0 +1,56 @@
+# laya-live
+
+Run [Laya](https://laya-ai.com) on a public GitHub Actions runner and expose its
+Jev/SystemOne-compatible API to this PC through a Cloudflare quick tunnel. The
+PC-side script then registers that endpoint as a **DeskDive** provider and routes
+the `decide` role to it.
+
+## How it works
+
+1. `workflow_dispatch` starts `.github/workflows/laya-live.yml` on `ubuntu-latest` (4 vCPU, 16 GB RAM).
+2. The runner installs CPU PyTorch + `laya[serve]`, starts `laya-serve` with one checkpoint
+   (`multilingual` = lightest, 322M params) and opens a Cloudflare quick tunnel.
+3. It smoke-tests `POST /v1/systemone` through the public URL and publishes
+   `{url, api_key, model, ...}` as a GitHub issue titled `laya-live run <run_id>`.
+4. `scripts/laya-up.ps1` on the PC waits for that issue, tests the URL itself, stores the key in
+   DeskDive credentials and writes a provider (kind `opencode-systemone`, protocol `systemone`)
+   plus `deskdive provider route decide laya --model multilingual`.
+
+```
+PC (DeskDive decide role) --HTTPS--> https://<random>.trycloudflare.com/v1/systemone
+                                          |
+                                   GitHub Actions runner
+                                   laya-serve + multilingual checkpoint (CPU)
+```
+
+## Usage
+
+```powershell
+# start a session (~2-5 min cold start, then keep-alive up to 350 min)
+powershell -ExecutionPolicy Bypass -File scripts\laya-up.ps1
+
+# stop early
+powershell -ExecutionPolicy Bypass -File scripts\laya-down.ps1
+```
+
+Direct API call once running:
+
+```powershell
+$s = Get-Content -Raw .runtime\session.json | ConvertFrom-Json
+$body = @{
+  model = $s.model
+  state = 'I was charged twice, please refund me.'
+  questions = @{ refund = @{ type = 'noul'; instructions = 'Does the user ask for a refund?' } }
+} | ConvertTo-Json -Depth 6
+Invoke-RestMethod -Method Post -Uri $s.endpoint -Headers @{ Authorization = 'Bearer ' + $s.credential } -ContentType 'application/json' -Body $body
+```
+
+## Notes
+
+- The API key `laya-live-7f3c9a2e` is committed on purpose (public repo, user opted in). Anyone with
+  the issue URL can call the endpoint while the job is alive.
+- GitHub-hosted jobs are capped at 6 hours; the workflow allows at most 350 minutes.
+- `decide` is the only DeskDive role Laya can serve: it is a typed-decision model (`noul`,
+  `choice`, `score`), not a chat/tool-calling brain. A `brain` provider is still required for
+  `deskdive run`.
+- Quick tunnels have no SLA. Triggering a new run cancels the previous one (concurrency group).
