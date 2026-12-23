@@ -37,3 +37,18 @@ jobs:
               assert pathlib.Path(required).is_file(), required
           print("files ok")
           PY
+      - name: Parse PowerShell scripts
+        shell: pwsh
+        run: |
+          $failed = $false
+          Get-ChildItem scripts/*.ps1 | ForEach-Object {
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$errors)
+            if ($errors) {
+              $errors | ForEach-Object { Write-Host ("::error file={0},line={1}::{2}" -f $_.Extent.File, $_.Extent.StartLineNumber, $_.Message) }
+              $failed = $true
+            } else {
+              Write-Host ("ps parse ok: " + $_.Name)
+            }
+          }
+          if ($failed) { exit 1 }
