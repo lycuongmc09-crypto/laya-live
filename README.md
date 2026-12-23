@@ -55,6 +55,22 @@ $body = @{
 Invoke-RestMethod -Method Post -Uri $s.endpoint -Headers @{ Authorization = 'Bearer ' + $s.api_key } -ContentType 'application/json' -Body $body
 ```
 
+## Driving the desktop (brain role)
+
+Laya fills only the `decide` guardrail role. To let DeskDive actually operate the desktop, route `brain` to a chat model. Example with DeepSeek (requires a DeepSeek API key; not configured on this PC because no key is stored here):
+
+```powershell
+# store the key via stdin, never in deskdive.toml
+'sk-...' | deskdive credential set work
+
+deskdive provider add deepseek --kind deepseek-chat --endpoint https://api.deepseek.com --model deepseek-chat --credential-name work --thinking false --json
+deskdive provider route brain deepseek --json
+deskdive doctor --json
+deskdive run --text-only
+```
+
+DeskDive's `deskdive run --help` also notes that typed sessions can use `DEEPSEEK_API_KEY` (or voice `GEMINI_API_KEY`) from the environment or `~/.config/deskdive/env` without a custom provider. With the `brain` route set, `decision` checks continue to go to Laya while the brain plans each desktop step from text and screenshots; keep `verify` on `os` or another visual provider because Laya is text-only.
+
 ## Notes
 
 - The API key `laya-live-7f3c9a2e` is committed on purpose (public repo, user opted in). Anyone with
