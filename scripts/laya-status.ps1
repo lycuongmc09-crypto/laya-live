@@ -1,5 +1,6 @@
 param(
-    [string]$Repo = "lycuongmc09-crypto/laya-live"
+    [string]$Repo = "lycuongmc09-crypto/laya-live",
+    [string]$StatePath = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -7,7 +8,7 @@ $ProgressPreference = "SilentlyContinue"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $root = Split-Path -Parent $PSScriptRoot
-$statePath = Join-Path (Join-Path $root ".runtime") "session.json"
+if ($StatePath) { $statePath = $StatePath } else { $statePath = Join-Path (Join-Path $root ".runtime") "session.json" }
 if (-not (Test-Path $statePath)) { Write-Host "No .runtime/session.json; run scripts\laya-up.ps1 first."; exit 1 }
 
 $s = Get-Content -Raw -Path $statePath | ConvertFrom-Json

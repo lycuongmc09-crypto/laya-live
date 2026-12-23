@@ -69,7 +69,7 @@ deskdive doctor --json
 deskdive run --text-only
 ```
 
-DeskDive's `deskdive run --help` also notes that typed sessions can use `DEEPSEEK_API_KEY` (or voice `GEMINI_API_KEY`) from the environment or `~/.config/deskdive/env` without a custom provider. With the `brain` route set, `decision` checks continue to go to Laya while the brain plans each desktop step from text and screenshots; keep `verify` on `os` or another visual provider because Laya is text-only.
+DeskDive's `deskdive run --help` also notes that typed sessions can use `DEEPSEEK_API_KEY` (or voice `GEMINI_API_KEY`) from the environment or `~/.config/deskdive/env` without a custom provider. With the `brain` route set, `decide` checks continue to go to Laya while the brain plans each desktop step from text and screenshots; keep `verify` on `os` or another visual provider because Laya is text-only.
 
 ## Notes
 
