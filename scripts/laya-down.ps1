@@ -17,4 +17,16 @@ if ($s.issueNumber) {
     & gh issue close $s.issueNumber --repo $Repo --comment "laya-live session stopped" 2>&1 | Out-Null
     Write-Host "Closed issue #$($s.issueNumber)"
 }
+$listRaw = (& deskdive provider list --json 2>&1 | Out-String).Trim()
+if ($LASTEXITCODE -eq 0 -and $listRaw) {
+    try {
+        $pl = $listRaw | ConvertFrom-Json
+        if ($pl.routing -and $pl.routing.decide -and $pl.routing.decide.provider -eq $s.provider) {
+            $routeOut = (& deskdive provider route decide local --json 2>&1 | Out-String).Trim()
+            if ($LASTEXITCODE -eq 0) { Write-Host "DeskDive decide role restored to local." } else { Write-Host ("Could not reset DeskDive decide route: " + $routeOut) }
+        } else {
+            Write-Host "DeskDive decide role is not routed to '$($s.provider)'; leaving routing unchanged."
+        }
+    } catch { Write-Host ("Could not inspect DeskDive routing: " + $_) }
+}
 Write-Host "Tunnel is down. DeskDive provider '$($s.provider)' now points at a dead endpoint until laya-up.ps1 runs again."

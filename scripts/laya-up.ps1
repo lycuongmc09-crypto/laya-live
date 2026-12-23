@@ -4,6 +4,7 @@ param(
     [int]$Minutes = 350,
     [string]$ProviderName = "laya",
     [string]$CredentialName = "laya-live",
+    [string]$RunId = "",
     [switch]$SkipDeskDive
 )
 
@@ -25,24 +26,29 @@ function Invoke-Gh {
     return (($output | Out-String).Trim())
 }
 
-Write-Host "[1/6] Dispatching laya-live workflow ($Model, $Minutes min)..."
-$beforeRaw = Invoke-Gh -GhArgs @("run","list","--repo",$Repo,"--workflow","laya-live.yml","--limit","10","--json","databaseId")
-$beforeIds = @()
-if ($beforeRaw) { $beforeIds = @($beforeRaw | ConvertFrom-Json | ForEach-Object { $_.databaseId }) }
+if ($RunId) {
+    Write-Host "[1/6] Attaching to existing laya-live run $RunId..."
+    $runId = $RunId
+} else {
+    Write-Host "[1/6] Dispatching laya-live workflow ($Model, $Minutes min)..."
+    $beforeRaw = Invoke-Gh -GhArgs @("run","list","--repo",$Repo,"--workflow","laya-live.yml","--limit","10","--json","databaseId")
+    $beforeIds = @()
+    if ($beforeRaw) { $beforeIds = @($beforeRaw | ConvertFrom-Json | ForEach-Object { $_.databaseId }) }
 
-Invoke-Gh -GhArgs @("workflow","run","laya-live.yml","--repo",$Repo,"-f","model=$Model","-f","minutes=$Minutes") | Out-Null
+    Invoke-Gh -GhArgs @("workflow","run","laya-live.yml","--repo",$Repo,"-f","model=$Model","-f","minutes=$Minutes") | Out-Null
 
-$runId = $null
-for ($i = 0; $i -lt 45 -and -not $runId; $i++) {
-    Start-Sleep -Seconds 2
-    $raw = Invoke-Gh -GhArgs @("run","list","--repo",$Repo,"--workflow","laya-live.yml","--limit","10","--json","databaseId")
-    if ($raw) {
-        foreach ($r in @($raw | ConvertFrom-Json)) {
-            if ($beforeIds -notcontains $r.databaseId) { $runId = $r.databaseId; break }
+    $runId = $null
+    for ($i = 0; $i -lt 45 -and -not $runId; $i++) {
+        Start-Sleep -Seconds 2
+        $raw = Invoke-Gh -GhArgs @("run","list","--repo",$Repo,"--workflow","laya-live.yml","--limit","10","--json","databaseId")
+        if ($raw) {
+            foreach ($r in @($raw | ConvertFrom-Json)) {
+                if ($beforeIds -notcontains $r.databaseId) { $runId = $r.databaseId; break }
+            }
         }
     }
+    if (-not $runId) { throw "Workflow run was not created" }
 }
-if (-not $runId) { throw "Workflow run was not created" }
 Write-Host ("      run: https://github.com/{0}/actions/runs/{1}" -f $Repo, $runId)
 
 Write-Host "[2/6] Waiting for the tunnel URL issue (cold start can take 2-6 min)..."
@@ -73,6 +79,11 @@ while ((Get-Date) -lt $deadline -and -not $meta) {
 if (-not $meta) { throw "Timed out waiting for tunnel URL. Check: gh run view $runId --repo $Repo --log" }
 $endpoint = $meta.url.TrimEnd("/") + "/v1/systemone"
 Write-Host ("      endpoint: {0} (issue #{1})" -f $meta.url, $issueNumber)
+foreach ($iss in @($issues)) {
+    if ($iss.number -ne $issueNumber -and $iss.title -like "laya-live run *") {
+        & gh issue close $iss.number --repo $Repo --comment "superseded by session run $runId" 2>&1 | Out-Null
+    }
+}
 
 Write-Host "[3/6] Calling the public endpoint from this PC..."
 $headers = @{ Authorization = "Bearer " + $meta.api_key }
@@ -121,6 +132,7 @@ if (-not $SkipDeskDive) {
     $rout = (& deskdive provider route decide $ProviderName --model $meta.model --json 2>&1 | Out-String).Trim()
     if ($LASTEXITCODE -ne 0) { throw "deskdive provider route failed: $rout" }
     $testOut = (& deskdive provider test $ProviderName --role decide --json 2>&1 | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0) { throw "deskdive provider test failed: $testOut" }
     Write-Host "      provider test: $testOut"
 }
 
@@ -129,6 +141,7 @@ $state = @{
     issueNumber = $issueNumber
     url = $meta.url
     endpoint = $endpoint
+    api_key = $meta.api_key
     model = $meta.model
     provider = $ProviderName
     credential = $CredentialName

@@ -29,7 +29,10 @@ PC (DeskDive decide role) --HTTPS--> https://<random>.trycloudflare.com/v1/syste
 # start a session (~2-5 min cold start, then keep-alive up to 350 min)
 powershell -ExecutionPolicy Bypass -File scripts\laya-up.ps1
 
-# stop early
+# re-attach this PC to an already-running live session (no new dispatch)
+powershell -ExecutionPolicy Bypass -File scripts\laya-up.ps1 -RunId 51294744235
+
+# stop early and restore DeskDive decide role to local
 powershell -ExecutionPolicy Bypass -File scripts\laya-down.ps1
 ```
 
@@ -42,7 +45,7 @@ $body = @{
   state = 'I was charged twice, please refund me.'
   questions = @{ refund = @{ type = 'noul'; instructions = 'Does the user ask for a refund?' } }
 } | ConvertTo-Json -Depth 6
-Invoke-RestMethod -Method Post -Uri $s.endpoint -Headers @{ Authorization = 'Bearer ' + $s.credential } -ContentType 'application/json' -Body $body
+Invoke-RestMethod -Method Post -Uri $s.endpoint -Headers @{ Authorization = 'Bearer ' + $s.api_key } -ContentType 'application/json' -Body $body
 ```
 
 ## Notes
@@ -54,3 +57,6 @@ Invoke-RestMethod -Method Post -Uri $s.endpoint -Headers @{ Authorization = 'Bea
   `choice`, `score`), not a chat/tool-calling brain. A `brain` provider is still required for
   `deskdive run`.
 - Quick tunnels have no SLA. Triggering a new run cancels the previous one (concurrency group).
+- The live session's URL/key/model are published in the open GitHub issue titled `laya-live run <run_id>`.
+- `.runtime/session.json` is local-only (gitignored) and holds the run id, tunnel URL, key, model and expiry for `laya-down.ps1` and direct calls.
+- `deskdive doctor --json` shows checks for the `laya-live` credential and the tunnel endpoint; `deskdive provider test laya --role decide --json` checks connectivity.
