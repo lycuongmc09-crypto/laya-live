@@ -149,7 +149,11 @@ $state = @{
     expiresAt = $meta.expires_at
 }
 $state | ConvertTo-Json | Set-Content -Encoding UTF8 -Path $statePath
+$expiresLocal = $meta.expires_at
+try { $expiresLocal = ([DateTimeOffset]::Parse($meta.expires_at)).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss zzz") } catch { }
 Write-Host ""
 Write-Host "READY  $endpoint"
+Write-Host "Model: $($meta.model)"
+Write-Host "Expires (local): $expiresLocal"
 Write-Host "Run:   https://github.com/$Repo/actions/runs/$runId"
 Write-Host "Stop:  scripts\laya-down.ps1"
