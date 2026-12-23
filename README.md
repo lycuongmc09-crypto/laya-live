@@ -34,6 +34,9 @@ powershell -ExecutionPolicy Bypass -File scripts\laya-up.ps1 -RunId 51294744235
 
 # stop early and restore DeskDive decide role to local
 powershell -ExecutionPolicy Bypass -File scripts\laya-down.ps1
+
+# replay DeskDive's exact SystemOne decider payloads and check response schema
+python scripts\verify-wire.py
 ```
 
 Direct API call once running:
@@ -59,7 +62,8 @@ Invoke-RestMethod -Method Post -Uri $s.endpoint -Headers @{ Authorization = 'Bea
 - Quick tunnels have no SLA. Triggering a new run cancels the previous one (concurrency group).
 - The live session's URL/key/model are published in the open GitHub issue titled `laya-live run <run_id>`.
 - `.runtime/session.json` is local-only (gitignored) and holds the run id, tunnel URL, key, model and expiry for `laya-down.ps1` and direct calls.
-- `deskdive doctor --json` shows checks for the `laya-live` credential and the tunnel endpoint; `deskdive provider test laya --role decide --json` checks connectivity.
+- `deskdive doctor --json` shows checks for the `laya-live` credential and the tunnel endpoint; `deskdive provider test laya --role decide --json` only probes HTTP reachability (it does not run an inference).
+- `scripts/verify-wire.py` replays the exact payloads DeskDive's SystemOne decider sends (`addressability`, `risk_escalation`, `rerank` choice/score) and checks that the reply matches DeskDive's parser. Measured on run `51294744235` (`multilingual`): all 4 payloads returned HTTP 200 in 0.55-1.05 s and parsed correctly (same schema as DeskDive expects). Quality caveat: on those guardrail samples the scores did not cross DeskDive's decision thresholds (`command` noul 0.011 = Ignore, `review` noul 0.0348 = Allow, rerank choice confidence 0.0601 and single score 0.7925 < 0.8 = Uncertain), so `multilingual` is wire-compatible but not yet reliable for production `decide` gating; `typed-decisions` was not benchmarked.
 
 ## Troubleshooting
 
