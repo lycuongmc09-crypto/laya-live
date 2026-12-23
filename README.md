@@ -60,3 +60,10 @@ Invoke-RestMethod -Method Post -Uri $s.endpoint -Headers @{ Authorization = 'Bea
 - The live session's URL/key/model are published in the open GitHub issue titled `laya-live run <run_id>`.
 - `.runtime/session.json` is local-only (gitignored) and holds the run id, tunnel URL, key, model and expiry for `laya-down.ps1` and direct calls.
 - `deskdive doctor --json` shows checks for the `laya-live` credential and the tunnel endpoint; `deskdive provider test laya --role decide --json` checks connectivity.
+
+## Troubleshooting
+
+- Check the live session from the PC: `deskdive provider list --json` (routing `decide` should be `laya`), `deskdive provider test laya --role decide --json`, `deskdive doctor --json` (expect `status: ok` with the `laya-live` credential present and the tunnel endpoint connected).
+- `deskdive run` still needs a chat/brain model: Laya is a text-only typed-decision model, so it can fill `decide` but not `brain` or image `verify`. Configure a brain provider/key (for example `DEEPSEEK_API_KEY` or `GEMINI_API_KEY` in the environment or `~/.config/deskdive/env`) before interactive runs.
+- If the tunnel is dead or its 350-minute window expired, run `scripts\laya-up.ps1` to start a fresh GitHub Actions run; it also closes stale open `laya-live` issues after the new session publishes its URL.
+- Optional: `deskdive connect opencode` registers DeskDive MCP in OpenCode, but its persistent `deskdive mcp` process holds DeskDive's capture mutex while OpenCode is running, so `deskdive doctor` then reports `Desktop unavailable` until that process exits. We disconnected it (keeping standalone DeskDive usable); reconnect only if you want OpenCode to drive the desktop through DeskDive and will not run `deskdive run` at the same time.
